@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* ── Dark terminal base ───────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: 16px;
+  background: #10131a;
+}
+
+body {
+  margin: 0;
+  background: #10131a;
+  color: #e1e2ec;
+  font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Fonts & Typography ───────────────────────────────── */
+.font-mono, [class*="font-label-numeric"] {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.font-sans, [class*="font-headline"], [class*="font-body"], [class*="font-label-ui"] {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ── Scrollbars ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #272a32; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #32353d; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ── Material Symbols ─────────────────────────────────── */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Color Helper Utilities ───────────────────────────── */
+:root {
+  --bg-surface: #10131a;
+  --bg-surface-low: #191b23;
+  --bg-surface-container: #1d1f27;
+  --bg-surface-high: #272a32;
+  --bg-surface-highest: #32353d;
+  --color-primary: #00f2fe;
+  --color-secondary: #7dffa2;
+  --color-secondary-dim: #05e777;
+  --color-error: #ffb4ab;
+}
+
+/* ── Price flash animation ────────────────────────────── */
+@keyframes flash-green {
+  0%   { background-color: rgba(125, 255, 162, 0.25); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-red {
+  0%   { background-color: rgba(255, 180, 171, 0.25); }
+  100% { background-color: transparent; }
+}
+.flash-up   { animation: flash-green 0.6s ease; }
+.flash-down { animation: flash-red   0.6s ease; }
