@@ -80,9 +80,11 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
           symbol: coin.symbol,
           name: coin.name,
           type: side === 'long' ? 'buy' : 'sell',
-          orderType: orderType === 'market' ? 'market' : 'limit',
+          orderType,
           quantity: numSize,
           price: numPrice,
+          leverage: `${leverage}x ${marginMode === 'ISOLATED' ? 'Isolated' : 'Cross'}`,
+          leverageValue: leverage,
         },
         activePrice
       );

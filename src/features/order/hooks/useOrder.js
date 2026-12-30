@@ -42,11 +42,14 @@ export function useOrder() {
     const price    = formData.orderType === 'market' ? currentPrice : parseFloat(formData.price);
     const quantity = parseFloat(formData.quantity);
     const total    = price * quantity;
+    const parsedLeverage = Number(formData.leverageValue) || parseFloat(formData.leverage) || 1;
+    const leverageMultiplier = parsedLeverage > 0 ? parsedLeverage : 1;
+    const requiredMargin = total / leverageMultiplier;
 
     const targetCoinId = formData.coinId || 'bitcoin';
 
-    if (formData.type === 'buy' && total > user.balance) {
-      throw new Error(`Insufficient balance. Need $${total.toFixed(2)}, have $${user.balance.toFixed(2)}`);
+    if (formData.type === 'buy' && requiredMargin > user.balance) {
+      throw new Error(`Insufficient margin. Need $${requiredMargin.toFixed(2)}, have $${user.balance.toFixed(2)}`);
     }
 
     if (formData.type === 'sell') {
@@ -77,8 +80,8 @@ export function useOrder() {
 
       if (order.status === 'filled') {
         const newBalance = formData.type === 'buy'
-          ? user.balance - total
-          : user.balance + total;
+          ? user.balance - requiredMargin
+          : user.balance + requiredMargin;
         await updateBalance(newBalance);
       }
 
