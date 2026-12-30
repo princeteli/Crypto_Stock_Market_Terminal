@@ -11,7 +11,10 @@ export const portfolioService = {
    * @returns {Holding[]}
    */
   computeHoldings(orders) {
-    const filled = orders.filter(o => o.status === 'filled');
+    const filled = orders
+      .filter(o => o.status === 'filled')
+      .slice()
+      .sort((a, b) => new Date(a.filledAt || a.createdAt || 0) - new Date(b.filledAt || b.createdAt || 0));
     const map    = {};
 
     for (const order of filled) {
@@ -30,8 +33,10 @@ export const portfolioService = {
         h.quantity  += order.quantity;
         h.totalCost += order.total;
       } else {
+        const avgCost = h.quantity > 0 ? h.totalCost / h.quantity : 0;
+        const soldQty = Math.min(order.quantity, Math.max(0, h.quantity));
         h.quantity  -= order.quantity;
-        h.totalCost -= order.total;
+        h.totalCost = Math.max(0, h.totalCost - avgCost * soldQty);
       }
     }
 
