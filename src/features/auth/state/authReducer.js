@@ -19,6 +19,7 @@ export const authInitialState = {
   user:            null,   // { id, name, email, balance, createdAt }
   token:           null,
   isAuthenticated: false,
+  isLoggedIn:      false,
   loading:         false,
   error:           null,
   sessionRestored: false,  // true once restoreSession() has resolved
@@ -36,6 +37,7 @@ export function authReducer(state, action) {
         ...state,
         loading:         false,
         isAuthenticated: true,
+        isLoggedIn:      true,
         user:            action.payload.user,
         token:           action.payload.token,
         error:           null,
@@ -54,11 +56,12 @@ export function authReducer(state, action) {
         ? {
             ...state,
             isAuthenticated: true,
+            isLoggedIn:      true,
             user:            action.payload.user,
             token:           action.payload.token,
             sessionRestored: true,
           }
-        : { ...state, sessionRestored: true };
+        : { ...state, isAuthenticated: false, isLoggedIn: false, sessionRestored: true };
 
     case AUTH_ACTIONS.UPDATE_BALANCE:
       return {

@@ -9,7 +9,7 @@ import RegisterPage from '../features/auth/ui/RegisterPage';
 
 export default function AuthLayout() {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
-  const { isAuthenticated, sessionRestored } = useAuth();
+  const { isLoggedIn, isAuthenticated, sessionRestored } = useAuth();
 
   // Wait for session restore before deciding
   if (!sessionRestored) {
@@ -21,7 +21,7 @@ export default function AuthLayout() {
   }
 
   // Already logged in → go straight to terminal
-  if (isAuthenticated) return <Navigate to="/terminal" replace />;
+  if (isLoggedIn && isAuthenticated) return <Navigate to="/terminal" replace />;
 
   return (
     <div className="min-h-screen bg-[#0a0b0d] flex">

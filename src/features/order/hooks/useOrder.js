@@ -199,10 +199,77 @@ export function useOrder() {
     ...state.orders.filter(o => o.status === 'open'),
   ];
 
+  const executionHistoryWithPnl = useMemo(() => {
+    const filledAsc = state.orders
+      .filter((o) => o.status === 'filled')
+      .slice()
+      .sort((a, b) => new Date(a.filledAt || a.createdAt || 0) - new Date(b.filledAt || b.createdAt || 0));
+
+    const costBasis = {};
+    const pnlById = {};
+
+    for (const o of filledAsc) {
+      if (!costBasis[o.coinId]) {
+        costBasis[o.coinId] = { qty: 0, totalCost: 0 };
+      }
+      const c = costBasis[o.coinId];
+      if (o.type === 'buy') {
+        c.qty += o.quantity;
+        c.totalCost += o.total;
+        pnlById[o.id] = { realizedPnl: null, realizedPnlPct: null };
+      } else {
+        const avgCost = c.qty > 0 ? c.totalCost / c.qty : o.price;
+        const realizedPnl = (o.price - avgCost) * o.quantity;
+        const realizedPnlPct = avgCost > 0 ? ((o.price - avgCost) / avgCost) * 100 : 0;
+        const soldQty = Math.min(o.quantity, Math.max(0, c.qty));
+        c.qty -= o.quantity;
+        c.totalCost = Math.max(0, c.totalCost - avgCost * soldQty);
+        pnlById[o.id] = { realizedPnl, realizedPnlPct };
+      }
+    }
+
+    return state.orders
+      .filter((o) => o.status === 'filled' || o.status === 'canceled')
+      .map((o) => ({
+        ...o,
+        realizedPnl: pnlById[o.id]?.realizedPnl ?? null,
+        realizedPnlPct: pnlById[o.id]?.realizedPnlPct ?? null,
+      }));
+  }, [state.orders]);
+
   const executionHistory = [
-    ...state.orders.filter(o => o.status === 'filled' || o.status === 'canceled'),
+    ...executionHistoryWithPnl,
     ...state.baselineHistory,
   ];
+
+  const telemetry = useMemo(() => {
+    const filled = executionHistoryWithPnl.filter((o) => o.status === 'filled');
+    const sells = filled.filter((o) => o.type === 'sell' && o.realizedPnl !== null);
+    const totalRealizedPnl = sells.reduce((sum, o) => sum + o.realizedPnl, 0);
+    const totalCostBasisClosed = sells.reduce(
+      (sum, o) => sum + Math.max(0, (o.total || 0) - o.realizedPnl),
+      0
+    );
+    const realizedRoiPct = totalCostBasisClosed > 0 ? (totalRealizedPnl / totalCostBasisClosed) * 100 : 0;
+    const wins = sells.filter((o) => o.realizedPnl > 0).length;
+    const winRate = sells.length > 0 ? (wins / sells.length) * 100 : 0;
+    const totalVolume = filled.reduce((sum, o) => sum + (o.total || 0), 0);
+    const avgFill = filled.length > 0 ? totalVolume / filled.length : 0;
+    const makerCount = filled.filter((o) => o.orderType !== 'market').length;
+    const makerPct = filled.length > 0 ? Math.round((makerCount / filled.length) * 100) : 0;
+    const takerPct = filled.length > 0 ? 100 - makerPct : 0;
+
+    return {
+      totalRealizedPnl,
+      realizedRoiPct,
+      winRate,
+      totalVolume,
+      filledCount: filled.length,
+      avgFill,
+      makerPct,
+      takerPct,
+    };
+  }, [executionHistoryWithPnl]);
 
   // Filter by selected pair if not 'all'
   const filterByPair = (list) => {
@@ -222,6 +289,7 @@ export function useOrder() {
     baselineOpen: state.baselineOpen,
     openOrders: filteredOpen,
     executionHistory: filteredHistory,
+    telemetry,
     rawOpenCount: openOrders.length,
     activeTab: state.activeTab,
     filterPair: state.filterPair,

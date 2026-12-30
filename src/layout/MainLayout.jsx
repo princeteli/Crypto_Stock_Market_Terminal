@@ -6,7 +6,7 @@ import { useAuth } from '../features/auth/hooks/useAuth';
 import TerminalPage from '../features/terminal/ui/TerminalPage';
 
 export default function MainLayout() {
-  const { isAuthenticated, sessionRestored } = useAuth();
+  const { isLoggedIn, isAuthenticated, sessionRestored } = useAuth();
 
   if (!sessionRestored) {
     return (
@@ -16,7 +16,7 @@ export default function MainLayout() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isLoggedIn || !isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }
 

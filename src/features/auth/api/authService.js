@@ -4,9 +4,8 @@
 // (swap fetch calls here when a real backend is available)
 // ============================================================
 
-const USERS_KEY      = 'cmt_users';
-const SESSION_KEY    = 'cmt_session';
-const LOGGED_OUT_KEY = 'cmt_logged_out';
+const USERS_KEY   = 'cmt_users';
+const SESSION_KEY = 'cmt_session';
 
 const delay = (ms = 400) => new Promise(r => setTimeout(r, ms));
 
@@ -50,8 +49,7 @@ export const authService = {
 
     writeUsers([...users, user]);
 
-    const session = { userId: user.id, token: crypto.randomUUID(), createdAt: Date.now() };
-    localStorage.removeItem(LOGGED_OUT_KEY);
+    const session = { userId: user.id, token: crypto.randomUUID(), isLoggedIn: true, createdAt: Date.now() };
     writeSession(session);
 
     const { password: _pw, ...safeUser } = user;
@@ -71,8 +69,7 @@ export const authService = {
       throw new Error('Invalid email or password.');
     }
 
-    const session = { userId: user.id, token: crypto.randomUUID(), createdAt: Date.now() };
-    localStorage.removeItem(LOGGED_OUT_KEY);
+    const session = { userId: user.id, token: crypto.randomUUID(), isLoggedIn: true, createdAt: Date.now() };
     writeSession(session);
 
     const { password: _pw, ...safeUser } = user;
@@ -82,45 +79,28 @@ export const authService = {
   /** Sign the current user out. */
   async logout() {
     await delay(150);
-    localStorage.setItem(LOGGED_OUT_KEY, '1');
     clearSession();
   },
 
-  /** Restore session from localStorage — returns demo session on first visit unless logged out. */
+  /** Restore session from localStorage — returns null unless a real user is logged in. */
   async restoreSession() {
-    if (localStorage.getItem(LOGGED_OUT_KEY) === '1') {
+    const session = readSession();
+    if (!session || session.isLoggedIn === false || session.userId === 'demo-trader-01') {
+      if (session?.userId === 'demo-trader-01') {
+        clearSession();
+      }
       return null;
     }
 
     const users = readUsers();
-    const session = readSession();
-    if (session) {
-      const user = users.find(u => u.id === session.userId);
-      if (user) {
-        const { password: _pw, ...safeUser } = user;
-        return { user: safeUser, token: session.token };
-      }
+    const user = users.find(u => u.id === session.userId);
+    if (!user) {
+      clearSession();
+      return null;
     }
 
-    // Default Demo Trader so the terminal is immediately usable, persisted in cmt_users
-    let demoUser = users.find(u => u.id === 'demo-trader-01');
-    if (!demoUser) {
-      demoUser = {
-        id:        'demo-trader-01',
-        name:      'Alex Vance',
-        email:     'trader@terminal.crypto',
-        password:  hashPassword('demo1234'),
-        balance:   100_000,
-        createdAt: new Date().toISOString(),
-      };
-      writeUsers([...users, demoUser]);
-    }
-
-    const demoSession = { userId: demoUser.id, token: 'demo-session-token', createdAt: Date.now() };
-    writeSession(demoSession);
-
-    const { password: _pw, ...safeDemoUser } = demoUser;
-    return { user: safeDemoUser, token: demoSession.token };
+    const { password: _pw, ...safeUser } = user;
+    return { user: safeUser, token: session.token };
   },
 
   /** Update user balance (after a trade). */

@@ -54,6 +54,7 @@ export function useAuth() {
     user:            state.user,
     token:           state.token,
     isAuthenticated: state.isAuthenticated,
+    isLoggedIn:      state.isLoggedIn,
     loading:         state.loading,
     error:           state.error,
     sessionRestored: state.sessionRestored,

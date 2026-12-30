@@ -33,8 +33,11 @@ export default function BookPage({ currentPrice, selectedCoin, onSelectPrice }) 
   const coinSymbol = selectedCoin?.symbol || 'BTC';
   const { setActivePanel } = useTerminal();
   const [toastMsg, setToastMsg] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleInstantBuy = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await instantOrder('BUY', 0.5);
       setToastMsg(`Executed MARKET BUY for 0.5 ${coinSymbol} at $${midPrice.toLocaleString()}!`);
@@ -42,10 +45,14 @@ export default function BookPage({ currentPrice, selectedCoin, onSelectPrice }) 
     } catch (err) {
       setToastMsg(`Buy Notice: ${err.message}`);
       setTimeout(() => setToastMsg(null), 3500);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleInstantSell = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await instantOrder('SELL', 0.5);
       setToastMsg(`Executed MARKET SELL for 0.5 ${coinSymbol} at $${midPrice.toLocaleString()}!`);
@@ -53,6 +60,8 @@ export default function BookPage({ currentPrice, selectedCoin, onSelectPrice }) 
     } catch (err) {
       setToastMsg(`Sell Notice: ${err.message}`);
       setTimeout(() => setToastMsg(null), 3500);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -114,6 +123,7 @@ export default function BookPage({ currentPrice, selectedCoin, onSelectPrice }) 
           <TacticalExecutionBar
             onBuy={handleInstantBuy}
             onSell={handleInstantSell}
+            disabled={submitting}
           />
         </div>
       </div>

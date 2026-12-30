@@ -160,13 +160,12 @@ export const orderService = {
 
   async getExecutionHistory() {
     await delay(50);
-    return BASELINE_EXECUTIONS;
+    return [];
   },
 
   async getBaselineOpenOrders() {
     await delay(50);
-    const canceledIds = new Set(readCanceledBaselineIds());
-    return BASELINE_OPEN_ORDERS.filter(o => !canceledIds.has(o.id));
+    return [];
   },
 
   /**

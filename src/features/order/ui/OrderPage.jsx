@@ -15,6 +15,7 @@ export default function OrderPage({ selectedCoin, currentPrice }) {
   const {
     openOrders,
     executionHistory,
+    telemetry,
     rawOpenCount,
     activeTab,
     setActiveTab,
@@ -85,7 +86,7 @@ export default function OrderPage({ selectedCoin, currentPrice }) {
       {/* Main Container */}
       <div className="flex flex-col flex-1 w-full max-w-6xl mx-auto">
         {/* HUD: Telemetry Metrics Strip */}
-        <OrderTelemetryHud />
+        <OrderTelemetryHud telemetry={telemetry} />
 
         {/* Segmented Navigation & Query Bar */}
         <OrderNavFilters

@@ -175,9 +175,18 @@ export default function ExecutionCard({
             <span className="font-['JetBrains_Mono'] text-[12px] text-[#00f2fe] font-bold">
               ${(order.notionalValue || order.grossTotal || order.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </span>
-            <span className="block text-[9px] text-[#7dffa2] font-['JetBrains_Mono']">
-              {order.feeOrRebate || '-$20.08 (Maker)'}
-            </span>
+            {order.realizedPnl !== null && order.realizedPnl !== undefined ? (
+              <span className={`block text-[9px] font-['JetBrains_Mono'] font-bold ${
+                order.realizedPnl >= 0 ? 'text-[#7dffa2]' : 'text-[#ffb4ab]'
+              }`}>
+                PnL: {order.realizedPnl >= 0 ? '+' : '-'}${Math.abs(order.realizedPnl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {Number.isFinite(order.realizedPnlPct) ? ` (${order.realizedPnl >= 0 ? '+' : ''}${order.realizedPnlPct.toFixed(2)}%)` : ''}
+              </span>
+            ) : (
+              <span className="block text-[9px] text-[#b9cacb] font-['JetBrains_Mono']">
+                {order.feeOrRebate || (order.type === 'buy' ? 'Entry Position' : '0% Fee')}
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -206,8 +215,14 @@ export default function ExecutionCard({
             ID: {order.txHash}
           </span>
         ) : (
-          <span className="text-[#7dffa2] font-['Geist'] text-[10px] font-semibold">
-            Maker Tier 1 Rebate
+          <span className={`font-['Geist'] text-[10px] font-semibold ${
+            order.realizedPnl !== null && order.realizedPnl !== undefined
+              ? (order.realizedPnl >= 0 ? 'text-[#7dffa2]' : 'text-[#ffb4ab]')
+              : 'text-[#b9cacb]'
+          }`}>
+            {order.realizedPnl !== null && order.realizedPnl !== undefined
+              ? (order.realizedPnl >= 0 ? 'Realized Profit' : 'Realized Loss')
+              : (isCanceled ? 'Canceled' : 'Position Opened')}
           </span>
         )}
       </div>

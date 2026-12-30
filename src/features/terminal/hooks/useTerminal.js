@@ -13,10 +13,10 @@ export function useTerminal() {
   const { user } = useAuth();
   const wsRef = useRef(null);
 
-  // ── Load watchlist from storage ─────────────────────────────
+  // ── Load default watchlist in memory ────────────────────────
   useEffect(() => {
     if (!user) return;
-    const list = terminalService.getWatchlist(user.id);
+    const list = terminalService.getWatchlist();
     dispatch({ type: TERMINAL_ACTIONS.SET_WATCHLIST, payload: list });
   }, [dispatch, user]);
 
@@ -35,12 +35,6 @@ export function useTerminal() {
 
     return () => { if (wsRef.current) wsRef.current.close(); };
   }, [dispatch, state.watchlist]);
-
-  // ── Persist watchlist on change ─────────────────────────────
-  useEffect(() => {
-    if (!user || !state.watchlist.length) return;
-    terminalService.saveWatchlist(user.id, state.watchlist);
-  }, [user, state.watchlist]);
 
   // ── Computed live price for selected coin ───────────────────
   const selectedLivePrice = state.selectedCoin

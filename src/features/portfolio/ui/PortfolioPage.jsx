@@ -3,10 +3,12 @@
 // Recreated from the provided HTML template, fully responsive for
 // Mobile, Tablet, and Desktop with interactive state & modals.
 // ============================================================
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { usePortfolio } from '../hooks/usePortfolio';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useOrder } from '../../order/hooks/useOrder';
+import { useTerminal } from '../../terminal/hooks/useTerminal';
+import { portfolioService } from '../api/portfolioService';
 import BalanceCard from './components/BalanceCard';
 import QuickActions from './components/QuickActions';
 import RiskHealthAccordion from './components/RiskHealthAccordion';
@@ -15,42 +17,39 @@ import DepositModal from './components/DepositModal';
 import ShareCardModal from './components/ShareCardModal';
 import AdjustLeverageModal from './components/AdjustLeverageModal';
 
-// Initial Positions from HTML Template
-const INITIAL_POSITIONS = [
-  {
-    id: 'pos-btc',
-    side: 'LONG',
-    symbol: 'BTC/USDT',
-    type: 'Perp',
-    leverage: '10x Cross',
-    sizeLabel: 'Size: 1.048 BTC ($70,656.68)',
-    pnl: 4820.50,
-    roi: 71.40,
-    entryPrice: 64200.00,
-    markPrice: 67420.50,
-    liqPrice: 58100.00,
-    margin: 6742.00,
-    tpSl: { tp: '70,000.00', sl: '62,500.00' },
-  },
-  {
-    id: 'pos-nvda',
-    side: 'LONG',
-    symbol: 'NVDA-PERP',
-    type: 'Synthetic',
-    leverage: '5x',
-    sizeLabel: 'Size: 40 Shares ($5,136.00)',
-    pnl: 1240.20,
-    roi: 34.20,
-    entryPrice: 120.10,
-    markPrice: 128.40,
-    liqPrice: 96.08,
-  },
-];
+// Start with 0 demo positions — only real user trades appear
+const INITIAL_POSITIONS = [];
 
 export default function PortfolioPage() {
   const { summary, holdings, loading, error, refresh } = usePortfolio();
   const { user } = useAuth();
   const { openOrders, cancelOrder, placeOrder } = useOrder();
+  const { livePrices } = useTerminal();
+
+  // Real-time enrichment using live terminal ticker prices
+  const liveHoldings = useMemo(() => {
+    if (!holdings || !holdings.length) return [];
+    return holdings.map((h) => {
+      const baseSym = h.symbol?.split('/')[0]?.toUpperCase();
+      const liveTickPrice = baseSym ? livePrices?.[baseSym]?.price : null;
+      const markPrice = Number.isFinite(liveTickPrice) && liveTickPrice > 0 ? liveTickPrice : h.currentPrice;
+      const currentValue = markPrice * h.quantity;
+      const pnl = currentValue - h.totalCost;
+      const pnlPct = h.totalCost > 0 ? (pnl / h.totalCost) * 100 : 0;
+      return {
+        ...h,
+        currentPrice: markPrice,
+        currentValue,
+        pnl,
+        pnlPct,
+      };
+    });
+  }, [holdings, livePrices]);
+
+  const liveSummary = useMemo(() => {
+    if (!liveHoldings.length) return summary;
+    return portfolioService.getSummary(liveHoldings, user?.balance ?? 0);
+  }, [liveHoldings, summary, user?.balance]);
 
   const [activeTab, setActiveTab] = useState('positions'); // 'positions' | 'orders'
   const [perpsOnly, setPerpsOnly] = useState(false);
@@ -61,9 +60,12 @@ export default function PortfolioPage() {
   const [selectedSharePos, setSelectedSharePos] = useState(null);
   const [selectedLevPos, setSelectedLevPos] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
+  const [closingId, setClosingId] = useState(null);
 
   const handleClosePosition = async (pos) => {
     if (pos.id?.startsWith('holding-') && pos.coinId) {
+      if (closingId === pos.id) return;
+      setClosingId(pos.id);
       try {
         await placeOrder(
           {
@@ -80,6 +82,8 @@ export default function PortfolioPage() {
         setActionNotice(`Sold ${pos.rawQuantity} ${pos.symbol} at market price!`);
       } catch (err) {
         setActionNotice(`Close failed: ${err.message}`);
+      } finally {
+        setClosingId(null);
       }
       setTimeout(() => setActionNotice(null), 3500);
       return;
@@ -102,7 +106,7 @@ export default function PortfolioPage() {
     ? positions.filter(p => p.type.includes('Perp'))
     : positions;
 
-  const totalPositionsCount = displayPositions.length + (holdings ? holdings.length : 0);
+  const totalPositionsCount = displayPositions.length + liveHoldings.length;
   const openOrdersCount = openOrders ? openOrders.length : 0;
 
   return (
@@ -119,7 +123,7 @@ export default function PortfolioPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-3.5 sm:gap-4 items-start">
         {/* Left: Top Portfolio Balance Card with Sparkline */}
         <BalanceCard
-          summary={summary}
+          summary={liveSummary}
           userBalance={user?.balance}
         />
 
@@ -213,27 +217,28 @@ export default function PortfolioPage() {
       {/* ── Content: Positions Grid or Open Orders List ───────── */}
       {activeTab === 'positions' && (
         <div className="flex flex-col gap-3">
-          {/* Primary Positions Grid: Responsive 1-col on mobile, 2-col on tablet/PC */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {displayPositions.map(pos => (
-              <PositionCard
-                key={pos.id}
-                position={pos}
-                onLeverage={(p) => setSelectedLevPos(p)}
-                onClose={handleClosePosition}
-                onShare={(p) => setSelectedSharePos(p)}
-              />
-            ))}
-          </div>
+          {displayPositions.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {displayPositions.map(pos => (
+                <PositionCard
+                  key={pos.id}
+                  position={pos}
+                  onLeverage={(p) => setSelectedLevPos(p)}
+                  onClose={handleClosePosition}
+                  onShare={(p) => setSelectedSharePos(p)}
+                />
+              ))}
+            </div>
+          )}
 
-          {/* User's dynamic paper-trading spot holdings (if any) */}
-          {holdings && holdings.length > 0 && (
+          {/* User's dynamic paper-trading holdings (if any) */}
+          {liveHoldings.length > 0 ? (
             <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-[#272a32]/50">
               <span className="text-xs font-bold text-[#b9cacb] uppercase tracking-wider">
-                Spot Holdings &amp; Real-time Positions ({holdings.length})
+                Spot Holdings &amp; Real-time Positions ({liveHoldings.length})
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {holdings.map(h => (
+                {liveHoldings.map(h => (
                   <PositionCard
                     key={`holding-${h.coinId}`}
                     position={{
@@ -265,7 +270,11 @@ export default function PortfolioPage() {
                 ))}
               </div>
             </div>
-          )}
+          ) : displayPositions.length === 0 ? (
+            <div className="p-8 text-center rounded-xl bg-[#191b23] border border-[#272a32]/60 text-[#b9cacb] text-xs">
+              No active positions yet. Place an order in Terminal or Markets to open a position.
+            </div>
+          ) : null}
         </div>
       )}
 

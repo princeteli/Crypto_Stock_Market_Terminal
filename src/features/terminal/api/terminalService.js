@@ -3,8 +3,6 @@
 // Live-price WebSocket (Binance) + Watchlist + Fallback Ticker Simulator
 // ============================================================
 
-const WL_KEY = 'cmt_watchlist';
-
 // Default initial high-fidelity market data matching the terminal screenshot
 export const DEFAULT_TERMINAL_DATA = {
   symbol: 'BTC',
@@ -110,17 +108,13 @@ export function generateInitialCandles(basePrice = 67420.50, count = 22) {
   return candles;
 }
 
-// ── Watchlist (localStorage) ─────────────────────────────────
+// ── Watchlist (in-memory only, no localStorage) ──────────────
 export const terminalService = {
-  getWatchlist(userId) {
-    const all = JSON.parse(localStorage.getItem(WL_KEY) ?? '{}');
-    return all[userId] ?? defaultWatchlist();
-  },
-
-  saveWatchlist(userId, list) {
-    const all = JSON.parse(localStorage.getItem(WL_KEY) ?? '{}');
-    all[userId] = list;
-    localStorage.setItem(WL_KEY, JSON.stringify(all));
+  getWatchlist() {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('cmt_watchlist');
+    }
+    return defaultWatchlist();
   },
 
   /**
