@@ -39,12 +39,24 @@ export function useOrder() {
   const placeOrder = useCallback(async (formData, currentPrice) => {
     if (!user) throw new Error('Not authenticated');
 
-    const price    = formData.orderType === 'market' ? currentPrice : parseFloat(formData.price);
+    const price    = formData.orderType === 'market' ? Number(currentPrice) : parseFloat(formData.price);
     const quantity = parseFloat(formData.quantity);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error('Invalid order price. Please enter a price greater than 0.');
+    }
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error('Invalid order quantity. Please enter a quantity greater than 0.');
+    }
+
     const total    = price * quantity;
     const parsedLeverage = Number(formData.leverageValue) || parseFloat(formData.leverage) || 1;
     const leverageMultiplier = parsedLeverage > 0 ? parsedLeverage : 1;
     const requiredMargin = total / leverageMultiplier;
+
+    if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(requiredMargin) || requiredMargin <= 0) {
+      throw new Error('Invalid order total.');
+    }
 
     const targetCoinId = formData.coinId || 'bitcoin';
 

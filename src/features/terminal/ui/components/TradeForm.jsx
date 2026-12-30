@@ -35,8 +35,10 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
     }
   }, [activePrice, orderType]);
 
-  const numPrice = orderType === 'market' ? activePrice : parseFloat(priceInput) || activePrice;
-  const numSize = parseFloat(sizeInput) || 0;
+  const parsedPriceInput = parseFloat(priceInput);
+  const numPrice = orderType === 'market' ? activePrice : (Number.isFinite(parsedPriceInput) ? parsedPriceInput : 0);
+  const parsedSizeInput = parseFloat(sizeInput);
+  const numSize = Number.isFinite(parsedSizeInput) ? parsedSizeInput : 0;
 
   // Position value = Size * Price
   const positionValue = numSize * numPrice;
@@ -66,6 +68,15 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
     e.preventDefault();
     clearError();
     setNotification(null);
+
+    if (!Number.isFinite(numPrice) || numPrice <= 0) {
+      setNotification({ type: 'error', msg: 'Order price must be greater than 0.' });
+      return;
+    }
+    if (!Number.isFinite(numSize) || numSize <= 0) {
+      setNotification({ type: 'error', msg: 'Order quantity must be greater than 0.' });
+      return;
+    }
 
     const coin = selectedCoin || {
       coinId: 'bitcoin',
