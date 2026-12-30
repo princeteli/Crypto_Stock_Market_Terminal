@@ -2,7 +2,7 @@
 // LAYER 3 — HOOKS: useOrder
 // Order placement, cancellation, filtering & execution telemetry.
 // ============================================================
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useOrderContext } from '../state/orderContext';
 import { ORDER_ACTIONS } from '../state/orderReducer';
 import { orderService } from '../api/orderService';
@@ -66,7 +66,7 @@ export function useOrder() {
 
     if (formData.type === 'sell') {
       const heldQuantity = state.orders
-        .filter((o) => o.status === 'filled' && o.coinId === targetCoinId)
+        .filter((o) => o.coinId === targetCoinId && (o.status === 'filled' || (o.status === 'open' && o.type === 'sell')))
         .reduce((sum, o) => (o.type === 'buy' ? sum + o.quantity : sum - o.quantity), 0);
 
       if (quantity > heldQuantity + 1e-8) {
@@ -88,6 +88,7 @@ export function useOrder() {
         quantity,
         price,
         leverage:  formData.leverage || '10x Cross',
+        reservedMargin: requiredMargin,
       });
 
       if (order.status === 'filled') {
@@ -95,6 +96,9 @@ export function useOrder() {
           ? user.balance - requiredMargin
           : user.balance + requiredMargin;
         await updateBalance(newBalance);
+      } else if (order.status === 'open' && formData.type === 'buy') {
+        // Reserve margin for open buy orders so users cannot exceed balance
+        await updateBalance(user.balance - requiredMargin);
       }
 
       dispatch({ type: ORDER_ACTIONS.PLACE_SUCCESS, payload: order });
@@ -108,12 +112,59 @@ export function useOrder() {
   // ── Cancel order ────────────────────────────────────────────
   const cancelOrder = useCallback(async (orderId) => {
     try {
+      const existing = state.orders.find((o) => o.id === orderId);
       const updated = await orderService.cancelOrder(orderId, user?.id);
+      if (existing && existing.status === 'open' && existing.type === 'buy' && user) {
+        const lev = parseFloat(existing.leverage) || 1;
+        const refund = existing.reservedMargin ?? (existing.total / (lev > 0 ? lev : 1));
+        if (Number.isFinite(refund) && refund > 0) {
+          await updateBalance(user.balance + refund);
+        }
+      }
       dispatch({ type: ORDER_ACTIONS.CANCEL_SUCCESS, payload: updated });
     } catch (err) {
       dispatch({ type: ORDER_ACTIONS.FETCH_FAILURE, payload: err.message });
     }
-  }, [dispatch, user]);
+  }, [dispatch, user, state.orders, updateBalance]);
+
+  // ── Auto-fill open limit & stop orders against live prices ──
+  const fillingRef = useRef(new Set());
+  const processOpenOrders = useCallback(async (livePrices) => {
+    if (!user || !livePrices) return;
+    const pending = state.orders.filter((o) => o.status === 'open');
+    if (pending.length === 0) return;
+
+    for (const order of pending) {
+      if (fillingRef.current.has(order.id)) continue;
+      const baseSymbol = order.symbol?.split('/')[0]?.toUpperCase();
+      const tick = baseSymbol ? livePrices[baseSymbol] : null;
+      const livePrice = tick?.price;
+      if (!Number.isFinite(livePrice) || livePrice <= 0) continue;
+
+      const shouldFill =
+        (order.orderType === 'limit' && order.type === 'buy' && livePrice <= order.price) ||
+        (order.orderType === 'limit' && order.type === 'sell' && livePrice >= order.price) ||
+        (order.orderType === 'stop' && order.type === 'buy' && livePrice >= order.price) ||
+        (order.orderType === 'stop' && order.type === 'sell' && livePrice <= order.price);
+
+      if (!shouldFill) continue;
+
+      fillingRef.current.add(order.id);
+      try {
+        const filled = await orderService.fillOrder(order.id, livePrice);
+        if (filled) {
+          if (order.type === 'sell') {
+            const lev = parseFloat(order.leverage) || 1;
+            const credit = (order.quantity * livePrice) / (lev > 0 ? lev : 1);
+            await updateBalance(user.balance + credit);
+          }
+          dispatch({ type: ORDER_ACTIONS.FILL_ORDER, payload: filled });
+        }
+      } finally {
+        fillingRef.current.delete(order.id);
+      }
+    }
+  }, [dispatch, state.orders, user, updateBalance]);
 
   // ── Export CSV ──────────────────────────────────────────────
   const exportCSV = useCallback(() => {
@@ -187,6 +238,7 @@ export function useOrder() {
     fetchOrders,
     placeOrder,
     cancelOrder,
+    processOpenOrders,
     exportCSV,
     generateAuditPack,
     setActiveTab: (tab) => dispatch({ type: ORDER_ACTIONS.SET_ACTIVE_TAB, payload: tab }),

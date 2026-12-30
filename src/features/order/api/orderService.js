@@ -178,6 +178,27 @@ export const orderService = {
   },
 
   /**
+   * Mark an open order as filled at executionPrice.
+   */
+  async fillOrder(orderId, executionPrice) {
+    const orders = readUserOrders();
+    const target = orders.find(o => o.id === orderId);
+    if (!target || target.status !== 'open') return null;
+
+    const filled = {
+      ...target,
+      price: executionPrice ?? target.price,
+      total: target.quantity * (executionPrice ?? target.price),
+      status: 'filled',
+      filledAt: new Date().toISOString(),
+    };
+
+    const updated = orders.map(o => (o.id === orderId ? filled : o));
+    writeUserOrders(updated);
+    return filled;
+  },
+
+  /**
    * Cancel an open order.
    */
   async cancelOrder(orderId, userId) {

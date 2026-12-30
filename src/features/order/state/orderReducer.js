@@ -9,6 +9,7 @@ export const ORDER_ACTIONS = {
   PLACE_START:         'PLACE_START',
   PLACE_SUCCESS:       'PLACE_SUCCESS',
   PLACE_FAILURE:       'PLACE_FAILURE',
+  FILL_ORDER:          'FILL_ORDER',
   CANCEL_SUCCESS:      'CANCEL_SUCCESS',
   SET_ACTIVE_TAB:      'SET_ACTIVE_TAB',
   SET_FILTER_PAIR:     'SET_FILTER_PAIR',
@@ -88,6 +89,15 @@ export function orderReducer(state, action) {
         orders: state.orders.map(o => o.id === orderId ? { ...o, status: 'canceled' } : o),
         baselineOpen: state.baselineOpen.filter(o => o.id !== orderId),
         toastMessage: `Order ${orderId.slice(-6)} successfully canceled`,
+      };
+    }
+
+    case ORDER_ACTIONS.FILL_ORDER: {
+      const filled = action.payload;
+      return {
+        ...state,
+        orders: state.orders.map(o => o.id === filled.id ? filled : o),
+        toastMessage: `Order filled: ${filled.type.toUpperCase()} ${filled.quantity} ${filled.symbol} @ $${filled.price?.toLocaleString()}`,
       };
     }
 

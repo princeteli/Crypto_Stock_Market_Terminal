@@ -3,8 +3,9 @@
 // Recreates the exact crypto terminal UI from the screenshot,
 // fully responsive across Mobile, Tablet, and Desktop (PC).
 // ============================================================
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTerminal } from '../hooks/useTerminal';
+import { useOrder } from '../../order/hooks/useOrder';
 import TopBarHeader from './components/TopBarHeader';
 import CandlestickChart from './components/CandlestickChart';
 import BookSpreadBar from './components/BookSpreadBar';
@@ -25,7 +26,13 @@ export default function TerminalPage() {
     selectedCoin,
     selectCoin,
     selectedLivePrice,
+    livePrices,
   } = useTerminal();
+  const { processOpenOrders } = useOrder();
+
+  useEffect(() => {
+    processOpenOrders(livePrices);
+  }, [livePrices, processOpenOrders]);
 
   const [isPairModalOpen, setIsPairModalOpen] = useState(false);
   const [selectedOrderPrice, setSelectedOrderPrice] = useState(null);
