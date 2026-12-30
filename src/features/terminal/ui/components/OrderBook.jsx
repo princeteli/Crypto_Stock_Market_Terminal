@@ -8,19 +8,29 @@ import { DEFAULT_TERMINAL_DATA } from '../../api/terminalService';
 
 export default function OrderBook({ currentPrice, onSelectPrice }) {
   const midPrice = currentPrice || DEFAULT_TERMINAL_DATA.price;
+  const decimals = midPrice >= 100 ? 2 : midPrice >= 1 ? 3 : 4;
 
-  // Generate realistic asks and bids centered around midPrice
+  // Generate realistic asks and bids centered around midPrice (scaled to asset price)
   const { asks, bids, maxTotal } = useMemo(() => {
+    const tick =
+      midPrice >= 1000
+        ? 0.5
+        : midPrice >= 10
+          ? 0.05
+          : midPrice >= 1
+            ? 0.005
+            : Math.max(midPrice * 0.001, 0.0001);
+
     const rawAsks = [
-      { price: midPrice + 2.0, qty: 0.842 },
-      { price: midPrice + 1.5, qty: 0.510 },
-      { price: midPrice + 0.5, qty: 0.245 },
+      { price: midPrice + tick * 4, qty: 0.842 },
+      { price: midPrice + tick * 3, qty: 0.510 },
+      { price: midPrice + tick * 1, qty: 0.245 },
     ];
 
     const rawBids = [
-      { price: midPrice - 0.1, qty: 0.380 },
-      { price: midPrice - 0.7, qty: 0.712 },
-      { price: midPrice - 2.0, qty: 1.194 },
+      { price: Math.max(0.0001, midPrice - tick * 1), qty: 0.380 },
+      { price: Math.max(0.0001, midPrice - tick * 2), qty: 0.712 },
+      { price: Math.max(0.0001, midPrice - tick * 4), qty: 1.194 },
     ];
 
     let askSum = 0;
@@ -68,7 +78,7 @@ export default function OrderBook({ currentPrice, onSelectPrice }) {
                 style={{ width: `${depthPct}%` }}
               />
               <span className="relative z-10 font-mono font-medium text-[#FF6871]">
-                {ask.price.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                {ask.price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
               </span>
               <span className="relative z-10 font-mono text-[#94A3B8]">
                 {ask.qty.toFixed(3)}
@@ -84,7 +94,7 @@ export default function OrderBook({ currentPrice, onSelectPrice }) {
         className="my-1 py-1.5 px-1 flex items-center justify-between cursor-pointer border-y border-[#161B26] bg-[#0E131C] rounded"
       >
         <span className="text-sm sm:text-base font-bold font-mono text-[#25F497] tracking-tight">
-          {midPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {midPrice.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
         </span>
         <span className="text-[#25F497] text-sm font-bold flex items-center">
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -109,7 +119,7 @@ export default function OrderBook({ currentPrice, onSelectPrice }) {
                 style={{ width: `${depthPct}%` }}
               />
               <span className="relative z-10 font-mono font-medium text-[#25F497]">
-                {bid.price.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                {bid.price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
               </span>
               <span className="relative z-10 font-mono text-[#94A3B8]">
                 {bid.qty.toFixed(3)}
