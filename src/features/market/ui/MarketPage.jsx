@@ -102,6 +102,29 @@ const BASELINE_ASSETS = [
   },
 ];
 
+function parseVolumeToNumber(vol) {
+  if (typeof vol === 'number') return vol;
+  if (!vol) return 0;
+  const str = String(vol).trim().toUpperCase();
+  const num = parseFloat(str) || 0;
+  if (str.endsWith('B')) return num * 1e9;
+  if (str.endsWith('M')) return num * 1e6;
+  if (str.endsWith('K')) return num * 1e3;
+  return num;
+}
+
+const AI_SYMBOLS = new Set(['FET', 'RNDR', 'RENDER', 'TAO', 'NEAR', 'ICP', 'GRT', 'AKT', 'AGIX', 'WLD']);
+const DEFI_SYMBOLS = new Set(['UNI', 'AAVE', 'MKR', 'LDO', 'LINK', 'CRV', 'SNX', 'COMP', 'JUP', 'RAY', 'PENDLE', 'ENA', 'INJ']);
+const CMDTY_SYMBOLS = new Set(['PAXG', 'XAUT']);
+
+function inferSector(symbol = '') {
+  const upper = symbol.toUpperCase();
+  if (AI_SYMBOLS.has(upper)) return 'ai';
+  if (DEFI_SYMBOLS.has(upper)) return 'defi';
+  if (CMDTY_SYMBOLS.has(upper)) return 'cmdty';
+  return 'l1';
+}
+
 export default function MarketPage() {
   const { coins, globalStats, selectedCoin, chartData, loadingChart, selectCoin } = useMarket();
   const { selectCoin: selectTerminalCoin, setActivePanel } = useTerminal();
@@ -123,15 +146,18 @@ export default function MarketPage() {
       const existingSymbols = new Set(BASELINE_ASSETS.map(b => b.symbol.toLowerCase()));
       coins.forEach(c => {
         if (!existingSymbols.has(c.symbol.toLowerCase())) {
+          const symUpper = c.symbol.toUpperCase();
           list.push({
             id: c.id,
-            symbol: c.symbol.toUpperCase(),
+            symbol: symUpper,
             pairSuffix: '/USDT',
             name: c.name,
-            sector: 'l1',
-            tag: c.market_cap_rank <= 10 ? 'L1' : 'CRYPTO',
+            sector: inferSector(symUpper),
+            tag: c.market_cap_rank <= 10 ? 'L1' : inferSector(symUpper).toUpperCase(),
+            marketCapRank: c.market_cap_rank || 999,
             iconImg: c.image,
             volume: c.total_volume ? `${(c.total_volume / 1e6).toFixed(0)}M` : '150M',
+            volumeNum: c.total_volume || 150_000_000,
             price: c.current_price,
             change: c.price_change_percentage_24h || 0,
             sparklinePoints: (c.price_change_percentage_24h || 0) >= 0
@@ -169,7 +195,13 @@ export default function MarketPage() {
     } else if (activeTab === 'losers') {
       result = [...result].sort((a, b) => a.change - b.change);
     } else if (activeTab === 'volume') {
-      result = [...result].sort((a, b) => parseFloat(b.volume) - parseFloat(a.volume));
+      result = [...result].sort(
+        (a, b) =>
+          (b.volumeNum ?? parseVolumeToNumber(b.volume)) -
+          (a.volumeNum ?? parseVolumeToNumber(a.volume))
+      );
+    } else if (activeTab === 'new') {
+      result = [...result].sort((a, b) => (b.marketCapRank || 0) - (a.marketCapRank || 0));
     }
 
     return result;
@@ -238,6 +270,11 @@ export default function MarketPage() {
         onSearchChange={setSearchQuery}
         activeSector={activeSector}
         onSelectSector={setActiveSector}
+        onTuneClick={() => {
+          setSearchQuery('');
+          setActiveSector('all');
+          setActiveTab('gainers');
+        }}
       />
 
       {/* ── Perspective Tabs: Gainers / Losers / Vol 24h / New ── */}
