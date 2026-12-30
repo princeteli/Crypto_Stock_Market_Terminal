@@ -67,6 +67,9 @@ export default function TerminalPage() {
       <TopBarHeader
         currentPrice={curPrice}
         priceChange={curChange}
+        high24h={curHigh}
+        low24h={curLow}
+        vol24h={selectedLivePrice?.volume}
         selectedCoin={selectedCoin}
         onOpenPairSelector={() => setIsPairModalOpen(true)}
         onOpenSearch={() => setActivePanel('markets')}

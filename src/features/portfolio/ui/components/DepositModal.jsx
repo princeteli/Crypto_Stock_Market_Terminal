@@ -15,7 +15,7 @@ export default function DepositModal({ isOpen, onClose }) {
   const handleDeposit = async () => {
     const val = parseFloat(amount);
     if (!val || val <= 0) return;
-    const cur = user?.balance || 100000;
+    const cur = user?.balance ?? 0;
     await updateBalance(cur + val);
     setSuccess(true);
     setTimeout(() => {

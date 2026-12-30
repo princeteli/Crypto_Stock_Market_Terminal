@@ -13,6 +13,9 @@ import { useAuth } from '../../../auth/hooks/useAuth';
 export default function TopBarHeader({
   currentPrice,
   priceChange = 5.18,
+  high24h,
+  low24h,
+  vol24h,
   selectedCoin,
   onOpenPairSelector,
   onOpenSearch,
@@ -40,6 +43,19 @@ export default function TopBarHeader({
 
   const symbol = selectedCoin?.symbol || 'BTC';
   const pair = selectedCoin?.pair || `${symbol}/USDT`;
+  const price = currentPrice || 67420.50;
+  const decimals = price >= 100 ? 2 : price >= 1 ? 3 : 4;
+  const isPositive = priceChange >= 0;
+  const formattedChange = `${isPositive ? '+' : ''}${priceChange.toFixed(2)}%`;
+  const dispHigh = high24h ?? price * 1.015;
+  const dispLow = low24h ?? price * 0.985;
+  const dispVol = vol24h
+    ? vol24h >= 1e9
+      ? `${(vol24h / 1e9).toFixed(2)}B`
+      : vol24h >= 1e6
+        ? `${(vol24h / 1e6).toFixed(1)}M`
+        : vol24h.toLocaleString('en-US', { maximumFractionDigits: 0 })
+    : '2.41B';
 
   return (
     <div className="w-full bg-[#0B0E14] border-b border-[#161B26] select-none">
@@ -65,8 +81,8 @@ export default function TopBarHeader({
               </svg>
             </div>
             <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#94A3B8]">
-              <span>$64,280.50</span>
-              <span className="text-[#25F497] font-semibold">+4.28%</span>
+              <span>${dispLow.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</span>
+              <span className={`font-semibold ${isPositive ? 'text-[#25F497]' : 'text-[#FF6871]'}`}>{formattedChange}</span>
             </div>
           </button>
         </div>
@@ -142,14 +158,18 @@ export default function TopBarHeader({
       <div className="px-3 sm:px-4 pt-1 pb-3">
         {/* Main Price & Funding Rate Pill */}
         <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-          {/* Big Green Price + Percentage Badge */}
+          {/* Big Price + Percentage Badge */}
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-mono text-[#25F497] tracking-tight">
-              ${(currentPrice || 67420.50).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <h1 className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${isPositive ? 'text-[#25F497]' : 'text-[#FF6871]'}`}>
+              ${price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
             </h1>
 
-            <div className="px-2 py-0.5 rounded-full bg-[#25F497]/15 border border-[#25F497]/30 text-xs font-mono font-bold text-[#25F497]">
-              +{priceChange.toFixed(2)}%
+            <div className={`px-2 py-0.5 rounded-full border text-xs font-mono font-bold ${
+              isPositive
+                ? 'bg-[#25F497]/15 border-[#25F497]/30 text-[#25F497]'
+                : 'bg-[#FF6871]/15 border-[#FF6871]/30 text-[#FF6871]'
+            }`}>
+              {formattedChange}
             </div>
           </div>
 
@@ -166,17 +186,21 @@ export default function TopBarHeader({
         <div className="grid grid-cols-3 gap-2 text-xs">
           <div>
             <div className="text-[10px] text-[#64748B] uppercase tracking-wider font-medium">24h High</div>
-            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">$68,100.00</div>
+            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">
+              ${dispHigh.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
+            </div>
           </div>
 
           <div>
             <div className="text-[10px] text-[#64748B] uppercase tracking-wider font-medium">24h Low</div>
-            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">$64,120.00</div>
+            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">
+              ${dispLow.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
+            </div>
           </div>
 
           <div>
             <div className="text-[10px] text-[#64748B] uppercase tracking-wider font-medium">24h Vol (USDT)</div>
-            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">2.41B</div>
+            <div className="text-white font-mono font-semibold text-[11px] sm:text-xs">{dispVol}</div>
           </div>
         </div>
       </div>

@@ -42,16 +42,11 @@ export default function BalanceCard({ summary, userBalance }) {
   const [isMasked, setIsMasked] = useState(false);
   const [activeTf, setActiveTf] = useState('30D');
 
-  // Use values from template or dynamic user values
-  const totalEquity = summary?.netWorth
-    ? summary.netWorth + 48920.40 // blend demo portfolio baseline
-    : 148920.40;
-  const pnlAmount = summary?.totalPnl
-    ? summary.totalPnl + 16940.10
-    : 16940.10;
-  const availMargin = userBalance || 42180.00;
-  const maintenance = 11840.00;
-  const marginUsage = 48.2;
+  const availMargin = userBalance ?? 0;
+  const totalEquity = summary?.netWorth ?? availMargin;
+  const pnlAmount = summary?.totalPnl ?? 0;
+  const maintenance = 0;
+  const marginUsage = totalEquity > 0 ? Math.min(100, Math.max(0, ((totalEquity - availMargin) / totalEquity) * 100)) : 0;
 
   const sparkline = SPARKLINE_DATA[activeTf] || SPARKLINE_DATA['30D'];
 
