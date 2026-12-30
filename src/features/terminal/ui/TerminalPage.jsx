@@ -57,6 +57,10 @@ export default function TerminalPage() {
     });
   };
 
+  const handleSelectOrderPrice = (p) => {
+    setSelectedOrderPrice({ price: p, ts: Date.now() });
+  };
+
   return (
     <div className="min-h-screen bg-[#07090E] text-[#E2E8F0] flex flex-col font-sans select-none overflow-x-hidden">
       {/* ── Top Header Bar (Ping, Pair, Search, Bell, Profile, Stats) ── */}
@@ -111,7 +115,7 @@ export default function TerminalPage() {
                 <div className="flex-1">
                   <OrderBook
                     currentPrice={curPrice}
-                    onSelectPrice={(p) => setSelectedOrderPrice(p)}
+                    onSelectPrice={handleSelectOrderPrice}
                   />
                 </div>
               </div>
@@ -119,7 +123,8 @@ export default function TerminalPage() {
               {/* Right Column: Derivatives Trade Form */}
               <div className="flex flex-col">
                 <TradeForm
-                  currentPrice={selectedOrderPrice || curPrice}
+                  currentPrice={curPrice}
+                  selectedOrderPrice={selectedOrderPrice}
                   selectedCoin={selectedCoin}
                 />
               </div>
@@ -139,10 +144,11 @@ export default function TerminalPage() {
               <div className="grid grid-cols-[1.1fr_1.3fr] gap-3">
                 <OrderBook
                   currentPrice={curPrice}
-                  onSelectPrice={(p) => setSelectedOrderPrice(p)}
+                  onSelectPrice={handleSelectOrderPrice}
                 />
                 <TradeForm
-                  currentPrice={selectedOrderPrice || curPrice}
+                  currentPrice={curPrice}
+                  selectedOrderPrice={selectedOrderPrice}
                   selectedCoin={selectedCoin}
                 />
               </div>
@@ -161,12 +167,13 @@ export default function TerminalPage() {
                 {/* Order Book Column */}
                 <OrderBook
                   currentPrice={curPrice}
-                  onSelectPrice={(p) => setSelectedOrderPrice(p)}
+                  onSelectPrice={handleSelectOrderPrice}
                 />
 
                 {/* Trade Form Column */}
                 <TradeForm
-                  currentPrice={selectedOrderPrice || curPrice}
+                  currentPrice={curPrice}
+                  selectedOrderPrice={selectedOrderPrice}
                   selectedCoin={selectedCoin}
                 />
               </div>
@@ -183,7 +190,14 @@ export default function TerminalPage() {
 
         {activePanel === 'book' && (
           <div className="p-3 sm:p-5 max-w-6xl mx-auto w-full flex-1">
-            <BookPage currentPrice={curPrice} selectedCoin={selectedCoin} />
+            <BookPage
+              currentPrice={curPrice}
+              selectedCoin={selectedCoin}
+              onSelectPrice={(p) => {
+                handleSelectOrderPrice(p);
+                setActivePanel('terminal');
+              }}
+            />
           </div>
         )}
 

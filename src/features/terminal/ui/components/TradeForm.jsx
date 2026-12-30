@@ -10,7 +10,7 @@ import { useOrder } from '../../../order/hooks/useOrder';
 import { useAuth } from '../../../auth/hooks/useAuth';
 import { DEFAULT_TERMINAL_DATA } from '../../api/terminalService';
 
-export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }) {
+export default function TradeForm({ currentPrice, selectedOrderPrice, selectedCoin, onOrderSuccess }) {
   const { placeOrder, placing, error, clearError } = useOrder();
   const { user } = useAuth();
 
@@ -28,12 +28,20 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
   const [showOrderTypeDropdown, setShowOrderTypeDropdown] = useState(false);
   const [notification, setNotification] = useState(null);
 
-  // Keep price updated if user hasn't modified it or if market order
+  // Keep price updated in market mode, or when user clicks an OrderBook price in limit/stop mode
   useEffect(() => {
     if (orderType === 'market') {
-      setPriceInput(activePrice.toFixed(2));
+      const decimals = activePrice >= 100 ? 2 : activePrice >= 1 ? 3 : 4;
+      setPriceInput(activePrice.toFixed(decimals));
     }
   }, [activePrice, orderType]);
+
+  useEffect(() => {
+    if (selectedOrderPrice?.price && orderType !== 'market') {
+      const decimals = selectedOrderPrice.price >= 100 ? 2 : selectedOrderPrice.price >= 1 ? 3 : 4;
+      setPriceInput(selectedOrderPrice.price.toFixed(decimals));
+    }
+  }, [selectedOrderPrice, orderType]);
 
   const parsedPriceInput = parseFloat(priceInput);
   const numPrice = orderType === 'market' ? activePrice : (Number.isFinite(parsedPriceInput) ? parsedPriceInput : 0);

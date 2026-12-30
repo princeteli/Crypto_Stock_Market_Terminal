@@ -12,7 +12,7 @@ import OrderBookMatrix from './components/OrderBookMatrix';
 import MarketTradeStream from './components/MarketTradeStream';
 import TacticalExecutionBar from './components/TacticalExecutionBar';
 
-export default function BookPage({ currentPrice, selectedCoin }) {
+export default function BookPage({ currentPrice, selectedCoin, onSelectPrice }) {
   const {
     symbol,
     precision,
@@ -57,7 +57,11 @@ export default function BookPage({ currentPrice, selectedCoin }) {
   };
 
   const handleSelectPrice = (p) => {
-    setToastMsg(`Selected Price: $${p.toLocaleString()} (Jump to Terminal to place limit order)`);
+    if (onSelectPrice) {
+      onSelectPrice(p);
+      return;
+    }
+    setToastMsg(`Selected Price: $${p.toLocaleString()}`);
     setTimeout(() => setToastMsg(null), 3000);
   };
 
