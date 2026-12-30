@@ -229,7 +229,7 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-[#64748B] font-medium">Contract Size</span>
-          <span className="text-[#64748B]">Max: <strong className="text-[#94A3B8] font-mono">{maxBtc} BTC</strong></span>
+          <span className="text-[#64748B]">Max: <strong className="text-[#94A3B8] font-mono">{maxBtc} {selectedCoin?.symbol || 'BTC'}</strong></span>
         </div>
 
         <div className="flex items-center justify-between bg-[#10141E] border border-[#1C2333] rounded-md px-3 py-1.5 focus-within:border-[#00E5FF] transition-colors">
@@ -241,7 +241,7 @@ export default function TradeForm({ currentPrice, selectedCoin, onOrderSuccess }
             placeholder="0.100"
             className="flex-1 bg-transparent font-mono font-bold text-white text-xs sm:text-sm focus:outline-none"
           />
-          <span className="text-[#94A3B8] font-bold text-xs font-mono ml-2">BTC</span>
+          <span className="text-[#94A3B8] font-bold text-xs font-mono ml-2">{selectedCoin?.symbol || 'BTC'}</span>
         </div>
       </div>
 

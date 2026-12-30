@@ -4,16 +4,24 @@
 // OHLC ticker, volume histogram, and current price indicator pill.
 // ============================================================
 import { useState, useMemo, useEffect } from 'react';
-import { generateInitialCandles, DEFAULT_TERMINAL_DATA } from '../../api/terminalService';
+import { generateInitialCandles, DEFAULT_TERMINAL_DATA, getBasePriceForSymbol } from '../../api/terminalService';
 
 const TIMEFRAMES = ['1s', '1m', '15m', '1H', '4H', '1D', 'Depth'];
 
-export default function CandlestickChart({ currentPrice, activeTimeframe = '15m', onTimeframeChange }) {
-  const [candles, setCandles] = useState(() => generateInitialCandles(currentPrice || DEFAULT_TERMINAL_DATA.price, 24));
+export default function CandlestickChart({ currentPrice, selectedCoin, activeTimeframe = '15m', onTimeframeChange }) {
+  const initialBase = currentPrice || getBasePriceForSymbol(selectedCoin?.symbol);
+  const [candles, setCandles] = useState(() => generateInitialCandles(initialBase, 24));
   const [hoveredCandle, setHoveredCandle] = useState(null);
   const [showEma, setShowEma] = useState(true);
   const [showBoll, setShowBoll] = useState(false);
   const [selectedTf, setSelectedTf] = useState(activeTimeframe);
+
+  // Regenerate candles when selected coin changes
+  useEffect(() => {
+    const base = currentPrice || getBasePriceForSymbol(selectedCoin?.symbol);
+    setCandles(generateInitialCandles(base, 24));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCoin?.symbol]);
 
   // Update last candle when live currentPrice updates
   useEffect(() => {

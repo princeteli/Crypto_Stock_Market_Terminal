@@ -17,7 +17,7 @@ import MarketPage from '../../market/ui/MarketPage';
 import BookPage from '../../book/ui/BookPage';
 import OrderPage from '../../order/ui/OrderPage';
 import PortfolioPage from '../../portfolio/ui/PortfolioPage';
-import { DEFAULT_TERMINAL_DATA } from '../api/terminalService';
+import { DEFAULT_TERMINAL_DATA, getBasePriceForSymbol } from '../api/terminalService';
 
 export default function TerminalPage() {
   const {
@@ -37,9 +37,16 @@ export default function TerminalPage() {
   const [isPairModalOpen, setIsPairModalOpen] = useState(false);
   const [selectedOrderPrice, setSelectedOrderPrice] = useState(null);
 
-  // Live price or fallback to default $67,420.50
-  const curPrice = selectedLivePrice?.price || DEFAULT_TERMINAL_DATA.price;
-  const curChange = selectedLivePrice?.change || DEFAULT_TERMINAL_DATA.change;
+  // Reset selected order book price when switching coins
+  useEffect(() => {
+    setSelectedOrderPrice(null);
+  }, [selectedCoin?.symbol]);
+
+  // Live price or fallback to coin's base price
+  const curPrice = selectedLivePrice?.price || getBasePriceForSymbol(selectedCoin?.symbol);
+  const curChange = selectedLivePrice?.change ?? DEFAULT_TERMINAL_DATA.change;
+  const curHigh = selectedLivePrice?.high || curPrice * 1.015;
+  const curLow = selectedLivePrice?.low || curPrice * 0.985;
 
   const handleSelectPair = (pairItem) => {
     selectCoin({
@@ -69,7 +76,7 @@ export default function TerminalPage() {
             <div className="hidden lg:grid lg:grid-cols-[1fr_320px_340px] xl:grid-cols-[1fr_340px_360px] gap-2.5 p-3 max-w-[1720px] mx-auto w-full flex-1">
               {/* Left Column: Full Candlestick Chart */}
               <div className="flex flex-col bg-[#0B0E14] border border-[#161B26] rounded-xl overflow-hidden shadow-lg">
-                <CandlestickChart currentPrice={curPrice} />
+                <CandlestickChart currentPrice={curPrice} selectedCoin={selectedCoin} />
 
                 {/* Desktop Quick Positions / Live Ticker Bar */}
                 <div className="p-3 border-t border-[#161B26] bg-[#090C12] mt-auto">
@@ -84,11 +91,11 @@ export default function TerminalPage() {
                     </div>
                     <div className="bg-[#10141E] p-2 rounded border border-[#182030]">
                       <div className="text-[10px] text-[#64748B]">24h High</div>
-                      <div className="text-white font-bold">$68,100.00</div>
+                      <div className="text-white font-bold">${curHigh.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     </div>
                     <div className="bg-[#10141E] p-2 rounded border border-[#182030]">
                       <div className="text-[10px] text-[#64748B]">24h Low</div>
-                      <div className="text-white font-bold">$64,120.00</div>
+                      <div className="text-white font-bold">${curLow.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     </div>
                     <div className="bg-[#10141E] p-2 rounded border border-[#182030]">
                       <div className="text-[10px] text-[#64748B]">Index Price</div>
@@ -122,7 +129,7 @@ export default function TerminalPage() {
             <div className="hidden md:flex lg:hidden flex-col gap-3 p-3 max-w-3xl mx-auto w-full">
               {/* Candlestick Chart */}
               <div className="bg-[#0B0E14] border border-[#161B26] rounded-xl overflow-hidden shadow-md">
-                <CandlestickChart currentPrice={curPrice} />
+                <CandlestickChart currentPrice={curPrice} selectedCoin={selectedCoin} />
               </div>
 
               {/* Spread Bar */}
@@ -144,7 +151,7 @@ export default function TerminalPage() {
             {/* ── Mobile Layout (< 768px): Exact Match to Screenshot ─ */}
             <div className="flex md:hidden flex-col w-full max-w-md mx-auto">
               {/* 1. Candlestick Chart */}
-              <CandlestickChart currentPrice={curPrice} />
+              <CandlestickChart currentPrice={curPrice} selectedCoin={selectedCoin} />
 
               {/* 2. Book Spread Bar */}
               <BookSpreadBar spread={DEFAULT_TERMINAL_DATA.bookSpread} />
@@ -176,7 +183,7 @@ export default function TerminalPage() {
 
         {activePanel === 'book' && (
           <div className="p-3 sm:p-5 max-w-6xl mx-auto w-full flex-1">
-            <BookPage currentPrice={curPrice} />
+            <BookPage currentPrice={curPrice} selectedCoin={selectedCoin} />
           </div>
         )}
 

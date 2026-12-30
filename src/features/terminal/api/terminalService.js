@@ -44,6 +44,24 @@ export const DEFAULT_TERMINAL_DATA = {
   ema50: 66950,
 };
 
+export const BASE_SYMBOL_PRICES = {
+  BTC: 67420.50,
+  ETH: 3480.25,
+  SOL: 178.40,
+  BNB: 592.10,
+  XRP: 0.584,
+  ADA: 0.452,
+  DOGE: 0.162,
+  NVDA: 138.45,
+  AAPL: 228.10,
+  TSLA: 254.20,
+};
+
+export function getBasePriceForSymbol(symbol) {
+  if (!symbol) return DEFAULT_TERMINAL_DATA.price;
+  return BASE_SYMBOL_PRICES[symbol.toUpperCase()] ?? DEFAULT_TERMINAL_DATA.price;
+}
+
 // Generate realistic rising candles matching the screenshot
 export function generateInitialCandles(basePrice = 67420.50, count = 22) {
   const candles = [];
@@ -74,13 +92,20 @@ export function generateInitialCandles(basePrice = 67420.50, count = 22) {
     price = close;
   }
 
-  // Ensure last candle matches exactly the screenshot values
+  // Ensure last candle matches screenshot values for BTC default, or scales to basePrice
   const last = candles[candles.length - 1];
-  last.open = DEFAULT_TERMINAL_DATA.ohlc.o;
-  last.high = DEFAULT_TERMINAL_DATA.ohlc.h;
-  last.low = DEFAULT_TERMINAL_DATA.ohlc.l;
-  last.close = DEFAULT_TERMINAL_DATA.ohlc.c;
-  last.isBull = true;
+  if (Math.abs(basePrice - DEFAULT_TERMINAL_DATA.price) < 50) {
+    last.open = DEFAULT_TERMINAL_DATA.ohlc.o;
+    last.high = DEFAULT_TERMINAL_DATA.ohlc.h;
+    last.low = DEFAULT_TERMINAL_DATA.ohlc.l;
+    last.close = DEFAULT_TERMINAL_DATA.ohlc.c;
+    last.isBull = true;
+  } else {
+    last.close = parseFloat(basePrice.toFixed(basePrice < 10 ? 4 : 2));
+    last.high = Math.max(last.high, last.close);
+    last.low = Math.min(last.low, last.close);
+    last.isBull = last.close >= last.open;
+  }
 
   return candles;
 }
@@ -148,22 +173,34 @@ export const terminalService = {
     }
 
     // High fidelity realistic micro-fluctuation timer (runs as fallback / supplementary)
-    let currentBtc = DEFAULT_TERMINAL_DATA.price;
+    const simPrices = {};
+    symbols.forEach((sym) => {
+      const upper = sym.toUpperCase();
+      simPrices[upper] = getBasePriceForSymbol(upper);
+    });
+
     timerId = setInterval(() => {
       if (!isConnected) {
-        // Micro-tick +/- 0.5 to 2.5
-        const delta = (Math.random() - 0.48) * 2.5;
-        currentBtc = parseFloat((currentBtc + delta).toFixed(2));
-        const chg = DEFAULT_TERMINAL_DATA.change + (Math.random() - 0.5) * 0.05;
+        symbols.forEach((sym) => {
+          const upper = sym.toUpperCase();
+          const cur = simPrices[upper] ?? DEFAULT_TERMINAL_DATA.price;
+          const pctDelta = (Math.random() - 0.48) * 0.0008; // ~0.08% micro-tick
+          const decimals = cur < 10 ? 4 : 2;
+          const next = parseFloat((cur * (1 + pctDelta)).toFixed(decimals));
+          simPrices[upper] = next;
 
-        onTick({
-          symbol: 'BTC',
-          price: currentBtc,
-          open: DEFAULT_TERMINAL_DATA.ohlc.o,
-          high: Math.max(DEFAULT_TERMINAL_DATA.high24h, currentBtc),
-          low: Math.min(DEFAULT_TERMINAL_DATA.low24h, currentBtc),
-          volume: 2410000000,
-          change: parseFloat(chg.toFixed(2)),
+          const base = getBasePriceForSymbol(upper);
+          const chg = ((next - base) / base) * 100 + (upper === 'BTC' ? DEFAULT_TERMINAL_DATA.change : 1.25);
+
+          onTick({
+            symbol: upper,
+            price: next,
+            open: base,
+            high: parseFloat((Math.max(base * 1.015, next)).toFixed(decimals)),
+            low: parseFloat((Math.min(base * 0.985, next)).toFixed(decimals)),
+            volume: upper === 'BTC' ? 2410000000 : 480000000,
+            change: parseFloat(chg.toFixed(2)),
+          });
         });
       }
     }, 2000);

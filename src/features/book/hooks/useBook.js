@@ -8,7 +8,7 @@ import { BOOK_ACTIONS } from '../state/bookReducer';
 import { bookService } from '../api/bookService';
 import { useOrder } from '../../order/hooks/useOrder';
 
-export function useBook(currentPrice) {
+export function useBook(currentPrice, selectedCoin) {
   const { state, dispatch } = useBookContext();
   const { placeOrder } = useOrder();
 
@@ -51,11 +51,16 @@ export function useBook(currentPrice) {
   // Instant tactical market buy/sell execution
   const instantOrder = useCallback(async (side, amount = 0.5) => {
     const price = state.midPrice;
+    const coin = selectedCoin || {
+      coinId: 'bitcoin',
+      symbol: 'BTC',
+      name: 'Bitcoin',
+    };
     return placeOrder(
       {
-        coinId: 'bitcoin',
-        symbol: 'BTC',
-        name: 'Bitcoin',
+        coinId: coin.coinId || 'bitcoin',
+        symbol: coin.pair || `${coin.symbol || 'BTC'}/USDT`,
+        name: coin.name || 'Bitcoin',
         type: side.toLowerCase() === 'buy' ? 'buy' : 'sell',
         orderType: 'market',
         quantity: amount,
@@ -63,10 +68,10 @@ export function useBook(currentPrice) {
       },
       price
     );
-  }, [state.midPrice, placeOrder]);
+  }, [state.midPrice, selectedCoin, placeOrder]);
 
   return {
-    symbol:       state.symbol,
+    symbol:       selectedCoin?.pair || `${selectedCoin?.symbol || 'BTC'}/USDT`,
     precision:    state.precision,
     viewMode:     state.viewMode,
     midPrice:     state.midPrice,

@@ -12,7 +12,7 @@ import OrderBookMatrix from './components/OrderBookMatrix';
 import MarketTradeStream from './components/MarketTradeStream';
 import TacticalExecutionBar from './components/TacticalExecutionBar';
 
-export default function BookPage({ currentPrice }) {
+export default function BookPage({ currentPrice, selectedCoin }) {
   const {
     symbol,
     precision,
@@ -28,15 +28,16 @@ export default function BookPage({ currentPrice }) {
     bids,
     trades,
     instantOrder,
-  } = useBook(currentPrice);
+  } = useBook(currentPrice, selectedCoin);
 
+  const coinSymbol = selectedCoin?.symbol || 'BTC';
   const { setActivePanel } = useTerminal();
   const [toastMsg, setToastMsg] = useState(null);
 
   const handleInstantBuy = async () => {
     try {
       await instantOrder('BUY', 0.5);
-      setToastMsg(`Executed MARKET BUY for 0.5 BTC at $${midPrice.toLocaleString()}!`);
+      setToastMsg(`Executed MARKET BUY for 0.5 ${coinSymbol} at $${midPrice.toLocaleString()}!`);
       setTimeout(() => setToastMsg(null), 3500);
     } catch (err) {
       setToastMsg(`Buy Notice: ${err.message}`);
@@ -47,7 +48,7 @@ export default function BookPage({ currentPrice }) {
   const handleInstantSell = async () => {
     try {
       await instantOrder('SELL', 0.5);
-      setToastMsg(`Executed MARKET SELL for 0.5 BTC at $${midPrice.toLocaleString()}!`);
+      setToastMsg(`Executed MARKET SELL for 0.5 ${coinSymbol} at $${midPrice.toLocaleString()}!`);
       setTimeout(() => setToastMsg(null), 3500);
     } catch (err) {
       setToastMsg(`Sell Notice: ${err.message}`);
