@@ -43,8 +43,22 @@ export function useOrder() {
     const quantity = parseFloat(formData.quantity);
     const total    = price * quantity;
 
+    const targetCoinId = formData.coinId || 'bitcoin';
+
     if (formData.type === 'buy' && total > user.balance) {
       throw new Error(`Insufficient balance. Need $${total.toFixed(2)}, have $${user.balance.toFixed(2)}`);
+    }
+
+    if (formData.type === 'sell') {
+      const heldQuantity = state.orders
+        .filter((o) => o.status === 'filled' && o.coinId === targetCoinId)
+        .reduce((sum, o) => (o.type === 'buy' ? sum + o.quantity : sum - o.quantity), 0);
+
+      if (quantity > heldQuantity + 1e-8) {
+        throw new Error(
+          `Insufficient ${formData.symbol || targetCoinId} holdings. Need ${quantity}, have ${Math.max(0, heldQuantity).toFixed(4)}`
+        );
+      }
     }
 
     dispatch({ type: ORDER_ACTIONS.PLACE_START });
@@ -74,7 +88,7 @@ export function useOrder() {
       dispatch({ type: ORDER_ACTIONS.PLACE_FAILURE, payload: err.message });
       throw err;
     }
-  }, [dispatch, user, updateBalance]);
+  }, [dispatch, user, updateBalance, state.orders]);
 
   // ── Cancel order ────────────────────────────────────────────
   const cancelOrder = useCallback(async (orderId) => {
