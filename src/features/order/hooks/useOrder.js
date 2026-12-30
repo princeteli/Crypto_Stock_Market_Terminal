@@ -2,7 +2,7 @@
 // LAYER 3 — HOOKS: useOrder
 // Order placement, cancellation, filtering & execution telemetry.
 // ============================================================
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useOrderContext } from '../state/orderContext';
 import { ORDER_ACTIONS } from '../state/orderReducer';
 import { orderService } from '../api/orderService';
@@ -109,6 +109,11 @@ export function useOrder() {
   }, [dispatch]);
 
   // ── Derived views & filtering ───────────────────────────────
+  const filledOrders = useMemo(
+    () => state.orders.filter((o) => o.status === 'filled'),
+    [state.orders]
+  );
+
   const openOrders = [
     ...state.baselineOpen,
     ...state.orders.filter(o => o.status === 'open'),
@@ -132,6 +137,7 @@ export function useOrder() {
 
   return {
     orders: state.orders,
+    filledOrders,
     baselineHistory: state.baselineHistory,
     baselineOpen: state.baselineOpen,
     openOrders: filteredOpen,

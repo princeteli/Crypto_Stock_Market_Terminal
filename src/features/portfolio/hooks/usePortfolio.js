@@ -13,7 +13,7 @@ import { marketService } from '../../market/api/marketService';
 export function usePortfolio() {
   const { state, dispatch } = usePortfolioContext();
   const { user } = useAuth();
-  const { filledOrders } = useOrder();
+  const { filledOrders = [] } = useOrder();
 
   const loadPortfolio = useCallback(async () => {
     if (!user || !filledOrders.length) {

@@ -1,26 +1,38 @@
 // ============================================================
 // LAYER 4 — UI: OrderHistory component
 // ============================================================
+import { useState } from 'react';
 import { useOrder } from '../../hooks/useOrder';
 
 const TABS = ['open', 'filled', 'cancelled'];
 
 const StatusBadge = ({ status }) => {
+  const normalized = status?.toLowerCase();
   const cfg = {
     open:      'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',
     filled:    'bg-green-500/10  text-green-400  border-green-500/30',
+    canceled:  'bg-slate-700     text-slate-400  border-slate-600',
     cancelled: 'bg-slate-700     text-slate-400  border-slate-600',
   };
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-full border font-medium capitalize ${cfg[status] ?? cfg.cancelled}`}>
+    <span className={`text-xs px-2 py-0.5 rounded-full border font-medium capitalize ${cfg[normalized] ?? cfg.cancelled}`}>
       {status}
     </span>
   );
 };
 
 export default function OrderHistory() {
-  const { activeOrders, activeTab, setActiveTab, cancelOrder, loading } = useOrder();
-  const openCounts = { open: 0, filled: 0, cancelled: 0 };
+  const { openOrders = [], executionHistory = [], cancelOrder, loading } = useOrder();
+  const [activeTab, setActiveTab] = useState('open');
+
+  const activeOrders = activeTab === 'open'
+    ? openOrders
+    : activeTab === 'filled'
+      ? executionHistory.filter((o) => o.status?.toLowerCase() === 'filled')
+      : executionHistory.filter((o) => {
+          const s = o.status?.toLowerCase();
+          return s === 'canceled' || s === 'cancelled';
+        });
 
   return (
     <div className="bg-[#111318] border border-slate-800 rounded-xl overflow-hidden">
