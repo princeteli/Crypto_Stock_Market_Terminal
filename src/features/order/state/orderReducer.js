@@ -84,9 +84,13 @@ export function orderReducer(state, action) {
 
     case ORDER_ACTIONS.CANCEL_SUCCESS: {
       const orderId = action.payload.id;
+      const existsInOrders = state.orders.some(o => o.id === orderId);
+      const nextOrders = existsInOrders
+        ? state.orders.map(o => o.id === orderId ? { ...o, status: 'canceled' } : o)
+        : [action.payload, ...state.orders];
       return {
         ...state,
-        orders: state.orders.map(o => o.id === orderId ? { ...o, status: 'canceled' } : o),
+        orders: nextOrders,
         baselineOpen: state.baselineOpen.filter(o => o.id !== orderId),
         toastMessage: `Order ${orderId.slice(-6)} successfully canceled`,
       };

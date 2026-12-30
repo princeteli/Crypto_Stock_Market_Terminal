@@ -4,6 +4,7 @@
 // ============================================================
 
 const ORDERS_KEY = 'cmt_orders';
+const CANCELED_BASELINE_KEY = 'cmt_canceled_baseline_orders';
 
 const delay = (ms = 150) => new Promise(r => setTimeout(r, ms));
 
@@ -135,6 +136,18 @@ function writeUserOrders(orders) {
   localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
 }
 
+function readCanceledBaselineIds() {
+  try {
+    return JSON.parse(localStorage.getItem(CANCELED_BASELINE_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+function writeCanceledBaselineIds(ids) {
+  localStorage.setItem(CANCELED_BASELINE_KEY, JSON.stringify(ids));
+}
+
 export const orderService = {
   /**
    * Fetch all orders for user, merging baseline items with active user orders.
@@ -152,7 +165,8 @@ export const orderService = {
 
   async getBaselineOpenOrders() {
     await delay(50);
-    return BASELINE_OPEN_ORDERS;
+    const canceledIds = new Set(readCanceledBaselineIds());
+    return BASELINE_OPEN_ORDERS.filter(o => !canceledIds.has(o.id));
   },
 
   /**
@@ -217,7 +231,20 @@ export const orderService = {
     // Check if cancelling a baseline open order
     const baseline = BASELINE_OPEN_ORDERS.find(o => o.id === orderId);
     if (baseline) {
-      return { ...baseline, status: 'canceled' };
+      const canceledIds = readCanceledBaselineIds();
+      if (!canceledIds.includes(orderId)) {
+        writeCanceledBaselineIds([...canceledIds, orderId]);
+      }
+      const canceledRecord = {
+        ...baseline,
+        userId: userId || baseline.userId,
+        status: 'canceled',
+        cancelledAt: new Date().toISOString(),
+      };
+      if (!orders.some(o => o.id === orderId)) {
+        writeUserOrders([canceledRecord, ...orders]);
+      }
+      return canceledRecord;
     }
 
     return { id: orderId, status: 'canceled' };
