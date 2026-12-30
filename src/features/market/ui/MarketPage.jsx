@@ -135,6 +135,7 @@ export default function MarketPage() {
   const [activeTab, setActiveTab] = useState('gainers');
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [isTradeDrawerOpen, setIsTradeDrawerOpen] = useState(false);
+  const [chartInterval, setChartInterval] = useState('7');
   const [toastMsg, setToastMsg] = useState(null);
 
   // Combine baseline template assets with any live coins loaded from CoinGecko
@@ -211,13 +212,17 @@ export default function MarketPage() {
   const handleSelectAsset = (asset) => {
     setSelectedAsset(asset);
     setIsTradeDrawerOpen(true);
-    selectCoin({
-      id: asset.id,
-      symbol: asset.symbol,
-      name: asset.name,
-      current_price: asset.price,
-      price_change_percentage_24h: asset.change,
-    });
+    selectCoin(
+      {
+        id: asset.id,
+        symbol: asset.symbol,
+        name: asset.name,
+        image: asset.iconImg || 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+        current_price: asset.price,
+        price_change_percentage_24h: asset.change,
+      },
+      chartInterval
+    );
   };
 
   // Execute trade from drawer
@@ -357,8 +362,11 @@ export default function MarketPage() {
               }}
               chartData={chartData}
               loading={loadingChart}
-              interval="7"
-              onIntervalChange={() => {}}
+              interval={chartInterval}
+              onIntervalChange={(iv) => {
+                setChartInterval(iv);
+                if (selectedCoin) selectCoin(selectedCoin, iv);
+              }}
             />
 
             {/* Quick One-Click Actions */}

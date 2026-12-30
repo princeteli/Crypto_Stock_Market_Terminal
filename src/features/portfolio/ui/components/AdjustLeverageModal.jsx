@@ -2,10 +2,17 @@
 // LAYER 4 — UI: AdjustLeverageModal Component
 // Leverage adjuster modal for position
 // ============================================================
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function AdjustLeverageModal({ position, isOpen, onClose, onSave }) {
   const [lev, setLev] = useState(10);
+
+  useEffect(() => {
+    if (position?.leverage) {
+      const parsed = parseInt(String(position.leverage), 10);
+      if (Number.isFinite(parsed) && parsed > 0) setLev(parsed);
+    }
+  }, [position]);
 
   if (!isOpen || !position) return null;
 

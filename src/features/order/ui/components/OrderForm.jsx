@@ -6,7 +6,7 @@ import { useOrder } from '../../hooks/useOrder';
 const ORDER_TYPES = ['market', 'limit', 'stop'];
 const TRADE_TYPES = ['buy', 'sell'];
 
-export default function OrderForm({ currentPrice, selectedCoin }) {
+export default function OrderForm({ currentPrice, selectedCoin, onSuccess }) {
   const { form, setForm, placeOrder, placing, error, clearError } = useOrder();
 
   // Pre-fill coin from terminal selection
@@ -26,6 +26,7 @@ export default function OrderForm({ currentPrice, selectedCoin }) {
         { ...form, coinId: coin.coinId, symbol: coin.symbol, name: coin.name },
         currentPrice
       );
+      if (onSuccess) onSuccess();
     } catch { /* error shown via context */ }
   };
 

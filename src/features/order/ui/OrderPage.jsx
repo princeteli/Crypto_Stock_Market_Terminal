@@ -108,7 +108,7 @@ export default function OrderPage({ selectedCoin, currentPrice }) {
               {getHeaderTitle()}
             </span>
             <span className="text-[#b9cacb] font-['JetBrains_Mono'] text-[10px]">
-              (Showing {feedItems.length} of {activeTab === 'open' ? rawOpenCount : 142})
+              (Showing {feedItems.length} of {activeTab === 'open' ? rawOpenCount : executionHistory.length})
             </span>
           </div>
 
@@ -184,6 +184,7 @@ export default function OrderPage({ selectedCoin, currentPrice }) {
             <OrderForm
               selectedCoin={selectedCoin}
               currentPrice={currentPrice}
+              onSuccess={() => setShowOrderModal(false)}
             />
           </div>
         </div>

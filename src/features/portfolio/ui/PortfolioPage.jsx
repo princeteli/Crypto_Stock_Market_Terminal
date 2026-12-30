@@ -50,7 +50,7 @@ const INITIAL_POSITIONS = [
 export default function PortfolioPage() {
   const { summary, holdings, loading, error, refresh } = usePortfolio();
   const { user } = useAuth();
-  const { openOrders, cancelOrder } = useOrder();
+  const { openOrders, cancelOrder, placeOrder } = useOrder();
 
   const [activeTab, setActiveTab] = useState('positions'); // 'positions' | 'orders'
   const [perpsOnly, setPerpsOnly] = useState(false);
@@ -62,7 +62,29 @@ export default function PortfolioPage() {
   const [selectedLevPos, setSelectedLevPos] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
 
-  const handleClosePosition = (pos) => {
+  const handleClosePosition = async (pos) => {
+    if (pos.id?.startsWith('holding-') && pos.coinId) {
+      try {
+        await placeOrder(
+          {
+            coinId: pos.coinId,
+            symbol: pos.symbol,
+            name: pos.name || pos.symbol,
+            type: 'sell',
+            orderType: 'market',
+            quantity: pos.rawQuantity,
+            price: pos.markPrice,
+          },
+          pos.markPrice
+        );
+        setActionNotice(`Sold ${pos.rawQuantity} ${pos.symbol} at market price!`);
+      } catch (err) {
+        setActionNotice(`Close failed: ${err.message}`);
+      }
+      setTimeout(() => setActionNotice(null), 3500);
+      return;
+    }
+
     setPositions(prev => prev.filter(p => p.id !== pos.id));
     setActionNotice(`Closed position for ${pos.symbol} at market price!`);
     setTimeout(() => setActionNotice(null), 3500);
@@ -81,7 +103,7 @@ export default function PortfolioPage() {
     : positions;
 
   const totalPositionsCount = displayPositions.length + (holdings ? holdings.length : 0);
-  const openOrdersCount = openOrders ? openOrders.length : 4;
+  const openOrdersCount = openOrders ? openOrders.length : 0;
 
   return (
     <div className="w-full flex flex-col gap-3.5 sm:gap-4 select-none pb-8 max-w-6xl mx-auto">
@@ -228,7 +250,16 @@ export default function PortfolioPage() {
                       liqPrice: 0,
                       margin: h.totalCost || 0,
                     }}
-                    onClose={() => handleClosePosition({ id: `holding-${h.coinId}`, symbol: h.symbol })}
+                    onClose={() =>
+                      handleClosePosition({
+                        id: `holding-${h.coinId}`,
+                        coinId: h.coinId,
+                        symbol: h.symbol,
+                        name: h.name,
+                        rawQuantity: h.quantity,
+                        markPrice: h.currentPrice || h.avgCost || 0,
+                      })
+                    }
                     onShare={(p) => setSelectedSharePos(p)}
                   />
                 ))}
