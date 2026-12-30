@@ -33,15 +33,16 @@ export const authService = {
   async register({ name, email, password }) {
     await delay();
     const users = readUsers();
+    const normalizedEmail = email.toLowerCase().trim();
 
-    if (users.find(u => u.email === email)) {
+    if (users.find(u => u.email?.toLowerCase().trim() === normalizedEmail)) {
       throw new Error('An account with this email already exists.');
     }
 
     const user = {
       id:        crypto.randomUUID(),
       name:      name.trim(),
-      email:     email.toLowerCase().trim(),
+      email:     normalizedEmail,
       password:  hashPassword(password),
       balance:   100_000, // paper-trading starting balance (USD)
       createdAt: new Date().toISOString(),
