@@ -17,7 +17,7 @@ import PriceChart from './components/PriceChart';
 // Baseline Tickers matching HTML Template exactly
 const BASELINE_ASSETS = [
   {
-    id: 'btc',
+    id: 'bitcoin',
     symbol: 'BTC',
     pairSuffix: '/USDT',
     name: 'Bitcoin',
@@ -31,7 +31,7 @@ const BASELINE_ASSETS = [
     sparklinePoints: '0,20 12,18 22,14 34,16 48,9 60,11 80,3',
   },
   {
-    id: 'eth',
+    id: 'ethereum',
     symbol: 'ETH',
     pairSuffix: '/USDT',
     name: 'Ethereum',
@@ -59,7 +59,7 @@ const BASELINE_ASSETS = [
     sparklinePoints: '0,22 14,21 30,13 46,14 62,5 80,2',
   },
   {
-    id: 'sol',
+    id: 'solana',
     symbol: 'SOL',
     pairSuffix: '/USDT',
     name: 'Solana',

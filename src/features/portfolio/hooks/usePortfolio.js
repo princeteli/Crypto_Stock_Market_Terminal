@@ -9,6 +9,14 @@ import { portfolioService } from '../api/portfolioService';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useOrder } from '../../order/hooks/useOrder';
 import { marketService } from '../../market/api/marketService';
+import { BASE_SYMBOL_PRICES } from '../../terminal/api/terminalService';
+
+const STOCK_TICKERS = new Set(['nvda', 'aapl', 'tsla']);
+const TICKER_TO_COINGECKO = {
+  btc: 'bitcoin',
+  eth: 'ethereum',
+  sol: 'solana',
+};
 
 export function usePortfolio() {
   const { state, dispatch } = usePortfolioContext();
@@ -34,9 +42,45 @@ export function usePortfolio() {
       // 1. Compute raw holdings from filled orders
       const holdings = portfolioService.computeHoldings(filledOrders);
 
-      // 2. Fetch live prices for all held coins
-      const coinIds = holdings.map(h => h.coinId);
-      const prices  = await marketService.getPrices(coinIds, 'usd');
+      if (holdings.length === 0) {
+        dispatch({
+          type: PORTFOLIO_ACTIONS.LOAD_SUCCESS,
+          payload: {
+            holdings:   [],
+            summary:    portfolioService.getSummary([], user.balance),
+            allocation: [],
+          },
+        });
+        return;
+      }
+
+      // 2. Fetch live prices for CoinGecko-supported crypto coins
+      const queryIds = [...new Set(
+        holdings
+          .map(h => TICKER_TO_COINGECKO[h.coinId] || h.coinId)
+          .filter(id => id && !STOCK_TICKERS.has(id.toLowerCase()))
+      )];
+
+      let fetchedPrices = {};
+      if (queryIds.length > 0) {
+        try {
+          fetchedPrices = await marketService.getPrices(queryIds, 'usd');
+        } catch {
+          fetchedPrices = {};
+        }
+      }
+
+      // Merge fetched prices with fallback prices for stocks & offline/short-id holdings
+      const prices = {};
+      for (const h of holdings) {
+        const cgId = TICKER_TO_COINGECKO[h.coinId] || h.coinId;
+        const baseSym = h.symbol?.split('/')[0]?.toUpperCase();
+        const liveUsd = fetchedPrices[h.coinId]?.usd ?? fetchedPrices[cgId]?.usd;
+        const fallbackUsd = BASE_SYMBOL_PRICES[baseSym] ?? h.avgCost ?? 0;
+        prices[h.coinId] = {
+          usd: Number.isFinite(liveUsd) && liveUsd > 0 ? liveUsd : fallbackUsd,
+        };
+      }
 
       // 3. Enrich with current market prices
       const enriched   = portfolioService.enrichWithPrices(holdings, prices);
